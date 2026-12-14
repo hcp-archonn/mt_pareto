@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mario Tennis Pareto Frontier</title>
+    <meta
+      name="description"
+      content="Explore Pareto-optimal stat distributions across consecutive four-level ranges for Alex, Harry, Nina, and Kate in Mario Tennis (GBC)."
+    />
+    <meta property="og:title" content="Mario Tennis Pareto Frontier" />
+    <meta
+      property="og:description"
+      content="Explore Pareto-optimal stat distributions across consecutive four-level ranges for Alex, Harry, Nina, and Kate in Mario Tennis (GBC)."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="./assets/gbc/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./assets/gbc/favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="192x192" href="./assets/gbc/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Jersey+10&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Silkscreen:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      try {
+        if (window.localStorage.getItem('mt_gbc_dark_mode') === '1') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (_err) {}
+    </script>
+    <link rel="stylesheet" href="./styles/app.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "preact": "https://esm.sh/preact@10.25.4",
+          "preact/hooks": "https://esm.sh/preact@10.25.4/hooks",
+          "htm": "https://esm.sh/htm@3.1.1"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./app/main.js"></script>
+  </body>
+</html>

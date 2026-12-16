@@ -118,6 +118,31 @@ export function CreditsSection() {
               </div>
             </div>
           </li>
+
+          <li class="credit-card">
+            <div class="font-bold txt-strong">
+              <a
+                href="https://github.com/hcp-archonn/mt_pareto"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="credit-link"
+              >
+                hcp-archonn/mt_pareto
+              </a>
+            </div>
+            <p class="mt-05 text-11 txt-muted">
+              Source repository for this explorer's code, also hosted publicly
+              via${' '}
+              <a
+                href="https://hcp-archonn.github.io/mt_pareto"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="credit-link"
+              >
+                GitHub Pages
+              </a>.
+            </p>
+          </li>
         </ul>
       </div>
     </section>

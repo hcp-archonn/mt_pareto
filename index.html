@@ -18,17 +18,8 @@
     <link rel="icon" type="image/svg+xml" href="./assets/gbc/favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="./assets/gbc/favicon-32.png" />
     <link rel="apple-touch-icon" sizes="192x192" href="./assets/gbc/apple-touch-icon.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Jersey+10&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Silkscreen:wght@400;700&display=swap"
-      rel="stylesheet"
-    />
-    <link
-      rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
-      crossorigin="anonymous"
-    />
+    <link rel="stylesheet" href="./assets/vendor/fonts/fonts.css" />
+    <link rel="stylesheet" href="./assets/vendor/katex/katex.min.css" />
     <script>
       try {
         if (window.localStorage.getItem('mt_gbc_dark_mode') === '1') {
@@ -40,10 +31,10 @@
     <script type="importmap">
       {
         "imports": {
-          "preact": "https://esm.sh/preact@10.25.4",
-          "preact/hooks": "https://esm.sh/preact@10.25.4/hooks",
-          "htm": "https://esm.sh/htm@3.1.1",
-          "katex": "https://esm.sh/katex@0.16.11"
+          "preact": "./assets/vendor/preact/preact.module.js",
+          "preact/hooks": "./assets/vendor/preact/hooks.module.js",
+          "htm": "./assets/vendor/htm/htm.module.js",
+          "katex": "./assets/vendor/katex/katex.module.js"
         }
       }
     </script>

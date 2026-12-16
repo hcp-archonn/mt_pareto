@@ -88,6 +88,7 @@ export function TopBar({
           <a href="#compare" class="topbar-nav-link">Compare</a>
           <a href="#roster" class="topbar-nav-link">Roster</a>
           <a href="#mechanics" class="topbar-nav-link">Guide</a>
+          <a href="#curves" class="topbar-nav-link">Curves</a>
         </nav>
 
         <div class="topbar-actions">

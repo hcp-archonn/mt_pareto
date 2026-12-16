@@ -22,7 +22,9 @@ import { FrontierTable } from './components/FrontierTable.js';
 import { CustomBuildChecker } from './components/CustomBuildChecker.js';
 import { ComparisonDeck } from './components/ComparisonDeck.js';
 import { RosterExplorer } from './components/RosterExplorer.js';
+import { StatCurveAnalysis } from './components/StatCurveAnalysis.js';
 import { MechanicsGuide } from './components/MechanicsGuide.js';
+import { CreditsSection } from './components/CreditsSection.js';
 import { LoadingModal } from './components/LoadingModal.js';
 
 const CLIENT_FRONTIER_CACHE = new Map();
@@ -753,6 +755,13 @@ export default function App() {
           hideRomRefs=${hideRomRefs}
           resetSignal=${resetRevision}
         />
+
+        <${StatCurveAnalysis}
+          hideRomRefs=${hideRomRefs}
+          resetSignal=${resetRevision}
+        />
+
+        <${CreditsSection} />
       </main>
 
       <footer class="app-footer">

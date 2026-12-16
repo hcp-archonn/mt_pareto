@@ -14,7 +14,7 @@ export function IntroBanner() {
         </span>
         <a href="#mechanics" class="intro-header-cta">
           <${BookOpen} className="icon-sm txt-orange" aria-hidden="true" />
-          <span>Full Mechanics, Formulas & Credits</span>
+          <span>Full Mechanics, Thresholds & Curves</span>
           <${ArrowDownRight} className="icon-sm txt-subtle" aria-hidden="true" />
         </a>
       </div>

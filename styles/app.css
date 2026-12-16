@@ -322,6 +322,46 @@ html.dark .gbc-panel-header {
   padding-bottom: 0.625rem;
 }
 
+.gbc-panel-header--accordion {
+  padding: 0;
+  transition: border-bottom-color 180ms ease;
+}
+
+.gbc-panel-header--accordion.is-collapsed {
+  border-bottom-width: 0;
+}
+
+.gbc-panel-heading-reset {
+  width: 100%;
+  margin: 0;
+  font: inherit;
+  line-height: inherit;
+}
+
+.gbc-panel-header-btn {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 0.75rem 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem 1rem;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.gbc-panel-header-btn:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.gbc-panel-header-btn:focus-visible {
+  outline: 2px solid #fff8d8;
+  outline-offset: -4px;
+}
+
 .gbc-panel-title {
   font-family: var(--font-display);
   font-size: 0.875rem;
@@ -5651,6 +5691,105 @@ html.dark .loading-progress-fill {
 }
 
 /* ---------- Stat Curve Analysis Section ---------- */
+.curve-header-aside {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.curve-math-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  border-radius: 3px;
+  border: 1px solid #000000;
+  background-color: #0b1528;
+  padding: 0.21875rem 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.25;
+  font-weight: 700;
+  color: #fff8d8;
+  white-space: nowrap;
+}
+
+html.dark .curve-math-badge {
+  border-color: #34456c;
+  color: #f8fafc;
+}
+
+.curve-math-warn-icon {
+  color: #fde047;
+  flex-shrink: 0;
+}
+
+.curve-warn-full,
+.curve-warn-mid {
+  display: none;
+}
+
+.curve-warn-short {
+  display: inline;
+}
+
+@media (min-width: 480px) {
+  .curve-warn-short {
+    display: none;
+  }
+  .curve-warn-mid {
+    display: inline;
+  }
+}
+
+@media (min-width: 768px) {
+  .curve-warn-mid {
+    display: none;
+  }
+  .curve-warn-full {
+    display: inline;
+  }
+}
+
+.curve-panel-chevron {
+  flex-shrink: 0;
+  color: #ffffff;
+  transition: transform 200ms ease;
+}
+
+.curve-panel-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.curve-collapse-outer {
+  display: grid;
+  grid-template-rows: 0fr;
+  overflow: clip;
+  contain: layout paint;
+  transition: grid-template-rows 240ms ease;
+}
+
+.curve-collapse-outer.is-hidden {
+  display: none;
+}
+
+.curve-collapse-outer.is-open {
+  grid-template-rows: 1fr;
+}
+
+.curve-collapse-inner {
+  min-height: 0;
+  position: relative;
+  overflow: clip;
+  visibility: hidden;
+  transition: visibility 0s linear 240ms;
+}
+
+.curve-collapse-outer.is-open > .curve-collapse-inner {
+  visibility: visible;
+  transition: visibility 0s linear 0s;
+}
+
 .curve-body {
   padding: 1.25rem;
   display: flex;

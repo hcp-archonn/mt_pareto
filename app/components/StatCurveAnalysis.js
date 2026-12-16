@@ -11,7 +11,7 @@ import {
   evaluateExactSubStat,
 } from '../data/marioTennisStats.js';
 import { CHARACTER_PORTRAIT_16 } from '../data/gbcAssets.js';
-import { ChevronDown } from './Icons.js';
+import { AlertTriangle, ChevronDown } from './Icons.js';
 
 export const MASTER_TEMPLATE_K = [0, 6, 10, 14, 18, 22, 27, 33, 40];
 const MASTER_TEMPLATE_DIFFS = [6, 4, 4, 4, 4, 5, 6, 7];
@@ -146,12 +146,30 @@ export function StatCurveAnalysis({ hideRomRefs, resetSignal = 0 }) {
   const [showLinearBaseline, setShowLinearBaseline] = useState(false);
   const [score, setScore] = useState(15);
   const [showResearchNote, setShowResearchNote] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [isBodyHidden, setIsBodyHidden] = useState(true);
 
   const svgRef = useRef(null);
   const isDraggingRef = useRef(false);
+  const collapseRafRef = useRef(0);
+  const collapseTimerRef = useRef(null);
+
+  const clearCollapseTimers = () => {
+    if (collapseRafRef.current) {
+      cancelAnimationFrame(collapseRafRef.current);
+      collapseRafRef.current = 0;
+    }
+    if (collapseTimerRef.current !== null) {
+      clearTimeout(collapseTimerRef.current);
+      collapseTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => clearCollapseTimers, []);
 
   useEffect(() => {
     if (resetSignal === 0) return;
+    clearCollapseTimers();
     setCharId('alex');
     setSubStatKey('stroke');
     setLastGameSubStatKey('stroke');
@@ -161,7 +179,39 @@ export function StatCurveAnalysis({ hideRomRefs, resetSignal = 0 }) {
     setShowLinearBaseline(false);
     setScore(15);
     setShowResearchNote(false);
+    setIsExpanded(false);
+    setIsBodyHidden(true);
   }, [resetSignal]);
+
+  const handleTogglePanel = () => {
+    clearCollapseTimers();
+    if (!isExpanded) {
+      setIsBodyHidden(false);
+      collapseRafRef.current = requestAnimationFrame(() => {
+        collapseRafRef.current = requestAnimationFrame(() => {
+          collapseRafRef.current = 0;
+          setIsExpanded(true);
+        });
+      });
+    } else {
+      setIsExpanded(false);
+      collapseTimerRef.current = setTimeout(() => {
+        collapseTimerRef.current = null;
+        setIsBodyHidden(true);
+      }, 260);
+    }
+  };
+
+  const handleCollapseTransitionEnd = (e) => {
+    if (
+      !isExpanded &&
+      e.target === e.currentTarget &&
+      e.propertyName === 'grid-template-rows'
+    ) {
+      clearCollapseTimers();
+      setIsBodyHidden(true);
+    }
+  };
 
   const isTemplate = subStatKey === SPECIAL_TEMPLATE_KEY;
   const isCustom = subStatKey === SPECIAL_CUSTOM_KEY;
@@ -435,13 +485,42 @@ export function StatCurveAnalysis({ hideRomRefs, resetSignal = 0 }) {
       aria-label="Stat Curve Analysis"
       class="gbc-panel"
     >
-      <div class="gbc-panel-header">
-        <h2 class="gbc-panel-title gbc-pixel-text">
-          Stat Curve Analysis: The Hidden Formula
+      <div class="gbc-panel-header gbc-panel-header--accordion ${isBodyHidden && !isExpanded ? 'is-collapsed' : ''}">
+        <h2 class="gbc-panel-heading-reset">
+          <button
+            type="button"
+            aria-expanded=${isExpanded}
+            aria-controls="curves-panel-body"
+            onClick=${handleTogglePanel}
+            class="gbc-panel-header-btn"
+          >
+            <span class="gbc-panel-title gbc-pixel-text">
+              Stat Curve Analysis: The Hidden Formula
+            </span>
+            <span class="curve-header-aside">
+              <span class="curve-math-badge">
+                <${AlertTriangle} className="icon-xs curve-math-warn-icon" aria-hidden="true" />
+                <span class="curve-warn-full">Warning: Heavy Math Ahead!</span>
+                <span class="curve-warn-mid">Heavy Math Ahead!</span>
+                <span class="curve-warn-short">Math!</span>
+              </span>
+              <${ChevronDown}
+                className=${`icon-md curve-panel-chevron ${isExpanded ? 'is-open' : ''}`}
+                aria-hidden="true"
+              />
+            </span>
+          </button>
         </h2>
       </div>
 
-      <div class="curve-body">
+      <div
+        id="curves-panel-body"
+        aria-hidden=${!isExpanded}
+        onTransitionEnd=${handleCollapseTransitionEnd}
+        class="curve-collapse-outer ${isExpanded ? 'is-open' : ''} ${isBodyHidden ? 'is-hidden' : ''}"
+      >
+        <div class="curve-collapse-inner">
+          <div class="curve-body">
         <!-- Promoted Introductory Section (Directly on panel, matching Guide style) -->
         <div class="curve-intro-section">
           <h3 class="guide-subheading">
@@ -1580,6 +1659,8 @@ export function StatCurveAnalysis({ hideRomRefs, resetSignal = 0 }) {
                 )}
               </tbody>
             </table>
+          </div>
+        </div>
           </div>
         </div>
       </div>

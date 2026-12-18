@@ -296,7 +296,7 @@ export function StatCurveAnalysis({ hideRomRefs, resetSignal = 0 }) {
   // SVG Plot Geometry (640 x 326)
   const SVG_W = 640;
   const SVG_H = 326;
-  const PAD = { top: 28, right: 24, bottom: 46, left: 50 };
+  const PAD = { top: 28, right: 38, bottom: 46, left: 50 };
   const PLOT_W = SVG_W - PAD.left - PAD.right;
   const PLOT_H = SVG_H - PAD.top - PAD.bottom;
 

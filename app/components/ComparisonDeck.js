@@ -66,7 +66,7 @@ export function ComparisonDeck({
     <section
       id="compare"
       aria-label="Side-by-Side Build Comparison"
-      class="gbc-panel"
+      class="gbc-panel cv-section"
     >
       <div class="gbc-panel-header">
         <div class="compare-title-row">

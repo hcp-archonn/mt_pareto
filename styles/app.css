@@ -121,19 +121,10 @@ body {
   overflow-x: clip;
   line-height: 1.5;
   background-color: #00c600;
-  background-image:
-    linear-gradient(to bottom, rgba(0, 20, 6, 0.14), rgba(0, 16, 4, 0.22)),
-    url("../assets/gbc/background_tile.svg");
-  background-repeat: repeat, repeat;
-  background-size: auto, 48px 48px;
-  animation: gbc-court-scroll 0.8s linear infinite;
 }
 
 html.dark body {
   background-color: #091f11;
-  background-image:
-    linear-gradient(to bottom, rgba(2, 6, 16, 0.26), rgba(2, 6, 16, 0.44)),
-    url("../assets/gbc/background_tile_dark.svg");
 }
 
 h1,
@@ -195,52 +186,91 @@ code {
   image-rendering: crisp-edges;
 }
 
-@keyframes gbc-court-scroll {
+@keyframes gbc-court-scroll-gpu {
   from {
-    background-position: 0 0, 0 0;
+    transform: translate3d(0, 0, 0);
   }
   to {
-    background-position: 0 0, 48px 48px;
-  }
-}
-
-@keyframes gbc-court-peek-scroll {
-  from {
-    background-position: 0 0;
-  }
-  to {
-    background-position: 48px 48px;
+    transform: translate3d(48px, 48px, 0);
   }
 }
 
 .gbc-court-backdrop {
-  background-color: #00c600;
-  background-image:
-    linear-gradient(to bottom, rgba(0, 20, 6, 0.14), rgba(0, 16, 4, 0.22)),
-    url("../assets/gbc/background_tile.svg");
-  background-repeat: repeat, repeat;
-  background-size: auto, 48px 48px;
-  animation: gbc-court-scroll 0.8s linear infinite;
+  position: relative;
+  isolation: isolate;
+  background-color: transparent;
 }
 
-html.dark .gbc-court-backdrop {
-  background-color: #091f11;
-  background-image:
-    linear-gradient(to bottom, rgba(2, 6, 16, 0.26), rgba(2, 6, 16, 0.44)),
-    url("../assets/gbc/background_tile_dark.svg");
-}
-
-.gbc-court-peek {
+.gbc-court-backdrop::before {
+  content: "";
+  position: fixed;
+  top: -48px;
+  left: -48px;
+  right: 0;
+  bottom: 0;
+  z-index: -2;
+  pointer-events: none;
   background-color: #00c600;
   background-image: url("../assets/gbc/background_tile.svg");
   background-repeat: repeat;
   background-size: 48px 48px;
-  animation: gbc-court-peek-scroll 0.8s linear infinite;
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+  animation: gbc-court-scroll-gpu 0.8s linear infinite;
+}
+
+.gbc-court-backdrop::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(0, 20, 6, 0.14), rgba(0, 16, 4, 0.22));
+}
+
+html.dark .gbc-court-backdrop::before {
+  background-color: #091f11;
+  background-image: url("../assets/gbc/background_tile_dark.svg");
+}
+
+html.dark .gbc-court-backdrop::after {
+  background: linear-gradient(to bottom, rgba(2, 6, 16, 0.26), rgba(2, 6, 16, 0.44));
+}
+
+.gbc-court-peek {
+  position: relative;
+  overflow: hidden;
+  background-color: #00c600;
+}
+
+.gbc-court-peek::before {
+  content: "";
+  position: absolute;
+  top: -48px;
+  left: -48px;
+  right: 0;
+  bottom: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: url("../assets/gbc/background_tile.svg");
+  background-repeat: repeat;
+  background-size: 48px 48px;
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+  animation: gbc-court-scroll-gpu 0.8s linear infinite;
 }
 
 html.dark .gbc-court-peek {
   background-color: #091f11;
+}
+
+html.dark .gbc-court-peek::before {
   background-image: url("../assets/gbc/background_tile_dark.svg");
+}
+
+.cv-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
 }
 
 /* ---------- Pixel Text & GBC Frame Surfaces ---------- */
@@ -1936,6 +1966,7 @@ html.dark .table-footer-bar--dom {
 
 .table-scroll {
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   container-type: inline-size;
 }
 
@@ -2028,6 +2059,7 @@ html.dark .drawer-cell {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  contain: layout style;
 }
 
 @media (min-width: 640px) {
@@ -2846,32 +2878,93 @@ html.dark .gbc-dropdown-option.is-selected {
 .gbc-pip-penalty {
   background-color: #000000;
   background-image: none;
+  animation: gbc-pip-flash-penalty 0.7s steps(1, end) infinite;
 }
 
-:root[data-gbc-blink="1"] .gbc-pip-boost-red,
-:root[data-gbc-blink="1"] .gbc-pip-boost-blue {
-  background-color: #ffffff;
-  background-image: none;
+@keyframes gbc-pip-flash-red {
+  0%, 49.99% {
+    background-color: #e01010;
+    background-image:
+      linear-gradient(#ffffff, #ffffff),
+      linear-gradient(#ffffff, #ffffff),
+      linear-gradient(#000000, #000000),
+      linear-gradient(#000000, #000000);
+    background-size:
+      calc(100% - 1.5px) 2px,
+      2px calc(100% - 1.5px),
+      calc(100% - 2px) 1.5px,
+      1.5px calc(100% - 2px);
+    background-position:
+      top left,
+      top left,
+      bottom right,
+      bottom right;
+    background-repeat: no-repeat;
+  }
+  50%, 100% {
+    background-color: #ffffff;
+    background-image: none;
+  }
 }
 
-:root[data-gbc-blink="1"] .gbc-pip-penalty {
-  background-color: #8c7058;
-  background-image:
-    linear-gradient(#b89878, #b89878),
-    linear-gradient(#b89878, #b89878),
-    linear-gradient(#8c7058, #8c7058),
-    linear-gradient(#8c7058, #8c7058);
-  background-size:
-    calc(100% - 1.5px) 1.5px,
-    1.5px calc(100% - 1.5px),
-    calc(100% - 1.5px) 1.5px,
-    1.5px calc(100% - 1.5px);
-  background-position:
-    top left,
-    top left,
-    bottom right,
-    bottom right;
-  background-repeat: no-repeat;
+@keyframes gbc-pip-flash-blue {
+  0%, 49.99% {
+    background-color: #1038e8;
+    background-image:
+      linear-gradient(#ffffff, #ffffff),
+      linear-gradient(#ffffff, #ffffff),
+      linear-gradient(#000000, #000000),
+      linear-gradient(#000000, #000000);
+    background-size:
+      calc(100% - 1.5px) 2px,
+      2px calc(100% - 1.5px),
+      calc(100% - 2px) 1.5px,
+      1.5px calc(100% - 2px);
+    background-position:
+      top left,
+      top left,
+      bottom right,
+      bottom right;
+    background-repeat: no-repeat;
+  }
+  50%, 100% {
+    background-color: #ffffff;
+    background-image: none;
+  }
+}
+
+@keyframes gbc-pip-flash-penalty {
+  0%, 49.99% {
+    background-color: #000000;
+    background-image: none;
+  }
+  50%, 100% {
+    background-color: #8c7058;
+    background-image:
+      linear-gradient(#b89878, #b89878),
+      linear-gradient(#b89878, #b89878),
+      linear-gradient(#8c7058, #8c7058),
+      linear-gradient(#8c7058, #8c7058);
+    background-size:
+      calc(100% - 1.5px) 1.5px,
+      1.5px calc(100% - 1.5px),
+      calc(100% - 1.5px) 1.5px,
+      1.5px calc(100% - 1.5px);
+    background-position:
+      top left,
+      top left,
+      bottom right,
+      bottom right;
+    background-repeat: no-repeat;
+  }
+}
+
+.gbc-pip-boost-red {
+  animation: gbc-pip-flash-red 0.7s steps(1, end) infinite;
+}
+
+.gbc-pip-boost-blue {
+  animation: gbc-pip-flash-blue 0.7s steps(1, end) infinite;
 }
 
 .gbc-bottom-row {
@@ -3406,6 +3499,14 @@ html.dark .text-cream { color: #f5eedc; }
   width: 0.625rem;
   height: 0.75rem;
   flex-shrink: 0;
+  background-color: #000000;
+}
+
+.stat-meter-pip.is-filled {
+  border-top: 1.5px solid rgba(255, 255, 255, 0.75);
+  border-left: 1.5px solid rgba(255, 255, 255, 0.75);
+  border-right: 1px solid #000000;
+  border-bottom: 1px solid #000000;
 }
 
 .stat-meter-pip.is-compact {
@@ -4616,6 +4717,8 @@ html.dark .table-head-dom {
 }
 
 .gbc-court-peek-pill {
+  position: relative;
+  z-index: 1;
   font-family: var(--font-display);
   font-size: 10px;
   line-height: 1.5;
@@ -5605,12 +5708,11 @@ html.dark .guide-thresh-tab.is-active {
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  background-color: rgba(8, 13, 24, 0.58);
-  backdrop-filter: blur(2px);
+  background-color: rgba(8, 13, 24, 0.72);
 }
 
 html.dark .loading-modal-backdrop {
-  background-color: rgba(2, 6, 16, 0.72);
+  background-color: rgba(2, 6, 16, 0.82);
 }
 
 .loading-modal {
@@ -6989,23 +7091,22 @@ html.dark .curve-matrix-btn.is-selected {
 
 /* ---------- Reduced Motion ---------- */
 @media (prefers-reduced-motion: reduce) {
-  body,
-  .gbc-court-backdrop,
-  .gbc-court-peek,
-  .loading-modal-star {
+  .gbc-court-backdrop::before,
+  .gbc-court-peek::before,
+  .loading-modal-star,
+  .gbc-pip-boost-red,
+  .gbc-pip-boost-blue,
+  .gbc-pip-penalty {
     animation: none !important;
   }
 
   .gbc-pip-boost-red,
-  .gbc-pip-boost-blue,
-  :root[data-gbc-blink="1"] .gbc-pip-boost-red,
-  :root[data-gbc-blink="1"] .gbc-pip-boost-blue {
+  .gbc-pip-boost-blue {
     background: #ffffff !important;
     box-shadow: inset 0 0 0 1px #e01010 !important;
   }
 
-  .gbc-pip-penalty,
-  :root[data-gbc-blink="1"] .gbc-pip-penalty {
+  .gbc-pip-penalty {
     background: #786050 !important;
     box-shadow: inset 0 0 0 1px #000000 !important;
   }

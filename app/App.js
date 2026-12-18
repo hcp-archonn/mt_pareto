@@ -28,7 +28,7 @@ import { CreditsSection } from './components/CreditsSection.js';
 import { LoadingModal } from './components/LoadingModal.js';
 
 const CLIENT_FRONTIER_CACHE = new Map();
-const MAX_CLIENT_FRONTIER_CACHE = 200;
+const MAX_CLIENT_FRONTIER_CACHE = 24;
 
 function getFrontierCacheKey(scopeId, endLevel, availableEquipment) {
   const clampedEnd = Math.max(1, Math.min(99, Math.floor(endLevel)));
@@ -88,7 +88,6 @@ export default function App() {
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [sortBy, setSortBy] = useState('total');
   const [sortDir, setSortDir] = useState('desc');
-  const [expandedIds, setExpandedIds] = useState(() => new Set());
   const [pinnedBuilds, setPinnedBuilds] = useState([]);
   const [hideRomRefs, setHideRomRefs] = useState(true);
   const [darkMode, setDarkMode] = useState(() => {
@@ -334,7 +333,6 @@ export default function App() {
       racket: nextMeta.canEquip ? prev.racket : 'all',
       shoes: nextMeta.canEquip ? prev.shoes : 'all',
     }));
-    setExpandedIds(new Set());
   };
 
   const handleChangeEndLevel = (nextEnd, options = {}) => {
@@ -349,7 +347,6 @@ export default function App() {
       return;
     }
     setEndLevel(clamped);
-    setExpandedIds(new Set());
     const nextStart = Math.max(1, clamped - 3);
     if (
       filters.levelFilter !== 'all' &&
@@ -374,7 +371,6 @@ export default function App() {
           ? 'all'
           : prev.shoes,
     }));
-    setExpandedIds(new Set());
   };
 
   const handleChangeSort = (field) => {
@@ -398,7 +394,6 @@ export default function App() {
     setFilters(DEFAULT_FILTERS);
     setSortBy('total');
     setSortDir('desc');
-    setExpandedIds(new Set());
     setPinnedBuilds([]);
     setCustomLoadRequest(null);
     setResetRevision((r) => r + 1);
@@ -419,18 +414,6 @@ export default function App() {
     document
       .getElementById('checker')
       ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-
-  const handleToggleExpand = (id) => {
-    setExpandedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
-      return next;
-    });
   };
 
   const handleTogglePin = (build) => {
@@ -475,7 +458,6 @@ export default function App() {
           ? 'all'
           : prev.levelFilter,
     }));
-    setExpandedIds(new Set());
   };
 
   const {
@@ -630,6 +612,11 @@ export default function App() {
     [pinnedBuilds],
   );
 
+  const expandResetKey = useMemo(
+    () => getFrontierCacheKey(scopeId, endLevel, availableEquipment),
+    [scopeId, endLevel, availableEquipment],
+  );
+
   const handlePinTopThree = () => {
     setPinnedBuilds(filteredAndSortedBuilds.slice(0, 3));
   };
@@ -704,8 +691,7 @@ export default function App() {
             levelFilter=${filters.levelFilter}
             builds=${filteredAndSortedBuilds}
             endLevel=${frontierResult.endLevel}
-            expandedIds=${expandedIds}
-            onToggleExpand=${handleToggleExpand}
+            expandResetKey=${expandResetKey}
             pinnedIds=${pinnedIds}
             onTogglePin=${handleTogglePin}
             onSetAsCustom=${handleSetAsCustom}

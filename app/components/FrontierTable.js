@@ -55,8 +55,7 @@ export function FrontierTable({
   levelFilter,
   builds,
   endLevel,
-  expandedIds,
-  onToggleExpand,
+  expandResetKey = '',
   pinnedIds,
   onTogglePin,
   onSetAsCustom,
@@ -69,10 +68,27 @@ export function FrontierTable({
   resetSignal = 0,
 }) {
   const [visibleLimit, setVisibleLimit] = useState(INITIAL_VISIBLE_LIMIT);
+  const [expandedIds, setExpandedIds] = useState(() => new Set());
 
   useEffect(() => {
     setVisibleLimit(INITIAL_VISIBLE_LIMIT);
   }, [builds, resetSignal]);
+
+  useEffect(() => {
+    setExpandedIds(new Set());
+  }, [expandResetKey, resetSignal]);
+
+  const handleToggleExpand = (id) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
 
   const visibleBuilds = builds.slice(0, visibleLimit);
   const remainingCount = builds.length - visibleBuilds.length;
@@ -247,7 +263,7 @@ export function FrontierTable({
               return html`
                 <${Fragment} key=${build.id}>
                   <tr
-                    onClick=${() => onToggleExpand(build.id)}
+                    onClick=${() => handleToggleExpand(build.id)}
                     class="table-row-clickable ${isExpanded
                       ? 'is-expanded'
                       : isPinned
@@ -303,6 +319,8 @@ export function FrontierTable({
                               aria-hidden="true"
                               width="20"
                               height="20"
+                              loading="lazy"
+                              decoding="async"
                               referrerPolicy="no-referrer"
                               class="cell-portrait-20 pixelated"
                             />
@@ -340,6 +358,8 @@ export function FrontierTable({
                                     aria-hidden="true"
                                     width="16"
                                     height="16"
+                                    loading="lazy"
+                                    decoding="async"
                                     referrerPolicy="no-referrer"
                                     class="cell-icon-16 pixelated"
                                   />
@@ -354,6 +374,8 @@ export function FrontierTable({
                                     aria-hidden="true"
                                     width="16"
                                     height="16"
+                                    loading="lazy"
+                                    decoding="async"
                                     referrerPolicy="no-referrer"
                                     class="cell-icon-16 pixelated"
                                   />

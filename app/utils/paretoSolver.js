@@ -29,7 +29,7 @@ function packSubStatsKey(s0, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10) {
 
 const FRONTIER_CACHE = new Map();
 const SCOPE_FRONTIER_CACHE = new Map();
-const MAX_FRONTIER_CACHE_ENTRIES = 200;
+const MAX_FRONTIER_CACHE_ENTRIES = 24;
 
 function setBoundedFrontierCache(cache, key, value) {
   if (cache.has(key)) {

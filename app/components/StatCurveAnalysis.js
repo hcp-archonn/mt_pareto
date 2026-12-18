@@ -483,7 +483,7 @@ export function StatCurveAnalysis({ hideRomRefs, resetSignal = 0 }) {
     <section
       id="curves"
       aria-label="Stat Curve Analysis"
-      class="gbc-panel"
+      class="gbc-panel cv-section"
     >
       <div class="gbc-panel-header gbc-panel-header--accordion ${isBodyHidden && !isExpanded ? 'is-collapsed' : ''}">
         <h2 class="gbc-panel-heading-reset">

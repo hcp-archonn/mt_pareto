@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { html } from '../html.js';
 import { Check, Columns3 } from './Icons.js';
 import {
@@ -48,31 +48,53 @@ function PixelArrowDown() {
   `;
 }
 
-// Single global ref-counted clock so every boosted/penalized pip across all cards
-// switches between stage "0" (regular) and stage "1" (alternate flash) in lockstep.
-let blinkSubscriberCount = 0;
-let blinkTimerId = null;
-let blinkPhase = '0';
+const PIP_INDICES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+const FLASH_PIP_SELECTOR =
+  '.gbc-pip-boost-red, .gbc-pip-boost-blue, .gbc-pip-penalty';
+const FLASH_CYCLE_MS = 700;
 
-function subscribeGbcBlinkClock() {
-  if (typeof window === 'undefined' || typeof document === 'undefined') {
-    return () => {};
-  }
-  blinkSubscriberCount += 1;
-  if (blinkSubscriberCount === 1) {
-    document.documentElement.dataset.gbcBlink = blinkPhase;
-    blinkTimerId = window.setInterval(() => {
-      blinkPhase = blinkPhase === '0' ? '1' : '0';
-      document.documentElement.dataset.gbcBlink = blinkPhase;
-    }, 350);
-  }
-  return () => {
-    blinkSubscriberCount = Math.max(0, blinkSubscriberCount - 1);
-    if (blinkSubscriberCount === 0 && blinkTimerId !== null) {
-      window.clearInterval(blinkTimerId);
-      blinkTimerId = null;
+function syncPipElement(el) {
+  if (typeof el.getAnimations === 'function') {
+    const anims = el.getAnimations();
+    for (let i = 0; i < anims.length; i++) {
+      const anim = anims[i];
+      if (
+        anim.animationName &&
+        anim.animationName.startsWith('gbc-pip-flash-') &&
+        anim.startTime !== 0
+      ) {
+        anim.startTime = 0;
+      }
     }
-  };
+    return;
+  }
+  const now =
+    typeof performance !== 'undefined' ? performance.now() : Date.now();
+  el.style.animationDelay = `-${Math.floor(now) % FLASH_CYCLE_MS}ms`;
+}
+
+function syncGbcPipAnimations(rootEl) {
+  if (!rootEl) return;
+  const pips = rootEl.querySelectorAll(FLASH_PIP_SELECTOR);
+  for (let i = 0; i < pips.length; i++) {
+    syncPipElement(pips[i]);
+  }
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener(
+    'animationstart',
+    (e) => {
+      if (
+        typeof e.animationName === 'string' &&
+        e.animationName.startsWith('gbc-pip-flash-') &&
+        e.target instanceof Element
+      ) {
+        syncPipElement(e.target);
+      }
+    },
+    true,
+  );
 }
 
 export function GbcStatScreen({
@@ -133,6 +155,7 @@ export function GbcStatScreen({
     0,
   );
 
+  const screenRef = useRef(null);
   const headerRef = useRef(null);
   const levelInputRef = useRef(null);
   const cornerInputRef = useRef(null);
@@ -146,7 +169,10 @@ export function GbcStatScreen({
   const [editingCat, setEditingCat] = useState(null);
   const [draftCatPts, setDraftCatPts] = useState('0');
 
-  useEffect(() => subscribeGbcBlinkClock(), []);
+  useLayoutEffect(() => {
+    if (!hasGearEquipped && !baseSubStats) return;
+    syncGbcPipAnimations(screenRef.current);
+  }, [hasGearEquipped, subStats, baseSubStats, activeCategory]);
 
   useEffect(() => {
     if (resetSignal === 0) return;
@@ -253,7 +279,7 @@ export function GbcStatScreen({
       : '';
 
   return html`
-    <div class="gbc-screen ${compact ? 'is-compact' : ''}">
+    <div ref=${screenRef} class="gbc-screen ${compact ? 'is-compact' : ''}">
       <!-- Top Row: Portrait Frame + Orange GBC Dialog Banner -->
       <div ref=${headerRef} class="gbc-screen-top">
         <div class="gbc-portrait-wrap">
@@ -274,6 +300,7 @@ export function GbcStatScreen({
                   <img
                     src=${resolvedPortrait}
                     alt=${resolvedName}
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     onError=${(e) => {
                       e.currentTarget.src = QUESTION_PORTRAIT_24;
@@ -287,6 +314,7 @@ export function GbcStatScreen({
                   <img
                     src=${resolvedPortrait}
                     alt=${resolvedName}
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     onError=${(e) => {
                       e.currentTarget.src = QUESTION_PORTRAIT_24;
@@ -374,6 +402,7 @@ export function GbcStatScreen({
                               <img
                                 src=${RACKET_ICON[normEquip.racket]}
                                 alt=${racketMeta.name}
+                                decoding="async"
                                 referrerPolicy="no-referrer"
                                 class="gbc-gear-icon-sm pixelated"
                               />
@@ -385,6 +414,7 @@ export function GbcStatScreen({
                               <img
                                 src=${SHOES_ICON[normEquip.shoes]}
                                 alt=${shoesMeta.name}
+                                decoding="async"
                                 referrerPolicy="no-referrer"
                                 class="gbc-gear-icon-sm pixelated"
                               />
@@ -556,6 +586,7 @@ export function GbcStatScreen({
                                     <img
                                       src=${RACKET_ICON[normEquip.racket]}
                                       alt=${racketMeta.name}
+                                      decoding="async"
                                       referrerPolicy="no-referrer"
                                       class="gbc-gear-icon pixelated"
                                     />
@@ -575,6 +606,7 @@ export function GbcStatScreen({
                                     <img
                                       src=${RACKET_ICON[normEquip.racket]}
                                       alt=${racketMeta.name}
+                                      decoding="async"
                                       referrerPolicy="no-referrer"
                                       class="gbc-gear-icon pixelated"
                                     />
@@ -653,6 +685,7 @@ export function GbcStatScreen({
                                     <img
                                       src=${SHOES_ICON[normEquip.shoes]}
                                       alt=${shoesMeta.name}
+                                      decoding="async"
                                       referrerPolicy="no-referrer"
                                       class="gbc-gear-icon pixelated"
                                     />
@@ -672,6 +705,7 @@ export function GbcStatScreen({
                                     <img
                                       src=${SHOES_ICON[normEquip.shoes]}
                                       alt=${shoesMeta.name}
+                                      decoding="async"
                                       referrerPolicy="no-referrer"
                                       class="gbc-gear-icon pixelated"
                                     />
@@ -1072,7 +1106,7 @@ export function GbcStatScreen({
                           role="img"
                           aria-label="${sub.label}: ${finalVal} of 10"
                         >
-                          ${Array.from({ length: 10 }, (_, idx) => {
+                          ${PIP_INDICES.map((idx) => {
                             const isBoosted =
                               idx >= boostStart && idx < boostEnd;
                             const isPenalized =

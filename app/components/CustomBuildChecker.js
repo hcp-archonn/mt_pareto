@@ -415,7 +415,7 @@ export function CustomBuildChecker({
     <section
       id="checker"
       aria-label="Custom Build Frontier Checker"
-      class="gbc-panel"
+      class="gbc-panel cv-section"
     >
       <div class="gbc-panel-header">
         <div>

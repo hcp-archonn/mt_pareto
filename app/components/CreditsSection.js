@@ -5,7 +5,7 @@ export function CreditsSection() {
     <section
       id="credits"
       aria-label="Credits and Resources"
-      class="gbc-panel"
+      class="gbc-panel cv-section"
     >
       <div class="gbc-panel-header">
         <h2 class="gbc-panel-title gbc-pixel-text">

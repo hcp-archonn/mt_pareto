@@ -1,6 +1,8 @@
 import { html } from '../html.js';
 import { STAT_CATEGORIES } from '../data/marioTennisStats.js';
 
+const PIP_INDICES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+
 export function SegmentedPipBar({
   value,
   category,
@@ -17,18 +19,13 @@ export function SegmentedPipBar({
         role="img"
         aria-label="${cat.label} level ${clamped} of 10"
       >
-        ${Array.from({ length: 10 }, (_, idx) => {
+        ${PIP_INDICES.map((idx) => {
           const filled = idx < clamped;
           return html`
             <span
               key=${idx}
-              class="stat-meter-pip ${compact ? 'is-compact' : ''}"
-              style=${{
-                backgroundColor: filled ? cat.colorHex : '#000000',
-                boxShadow: filled
-                  ? 'inset 1.5px 1.5px 0 rgba(255,255,255,0.75), inset -1px -1px 0 #000000'
-                  : undefined,
-              }}
+              class="stat-meter-pip ${compact ? 'is-compact' : ''} ${filled ? 'is-filled' : ''}"
+              style=${filled ? { backgroundColor: cat.colorHex } : undefined}
             />
           `;
         })}

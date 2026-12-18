@@ -109,7 +109,7 @@ export function MechanicsGuide({ hideRomRefs, resetSignal = 0 }) {
     <section
       id="mechanics"
       aria-label="Guide, Numbers Explained, Stat Caps and Credits"
-      class="gbc-panel"
+      class="gbc-panel cv-section"
     >
       <div class="gbc-panel-header">
         <h2 class="gbc-panel-title gbc-pixel-text">

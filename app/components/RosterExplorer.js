@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { html, Fragment } from '../html.js';
 import {
   ArrowDown,
@@ -153,10 +153,26 @@ export function RosterExplorer({
   const [expandedIds, setExpandedIds] = useState(() => new Set());
   const [showAllRows, setShowAllRows] = useState(false);
   const [minL1ById, setMinL1ById] = useState(null);
+  const sectionRef = useRef(null);
+  const l1RequestedRef = useRef(false);
+  const l1TimerRef = useRef(null);
 
   const effectiveOneBasedScale = hideRomRefs ? true : oneBasedScale;
   const isStoryTab =
     activeTab === 'story_singles' || activeTab === 'story_doubles';
+
+  const triggerL1Computation = () => {
+    if (l1RequestedRef.current) return;
+    l1RequestedRef.current = true;
+    l1TimerRef.current = setTimeout(() => {
+      l1TimerRef.current = null;
+      const map = {};
+      for (const c of ROSTER_CHARACTERS) {
+        map[c.id] = getMinStoryHeroL1Distance(c.rawSubStats);
+      }
+      setMinL1ById(map);
+    }, 0);
+  };
 
   useEffect(() => {
     if (resetSignal === 0) return;
@@ -171,14 +187,27 @@ export function RosterExplorer({
   }, [resetSignal]);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      const map = {};
-      for (const c of ROSTER_CHARACTERS) {
-        map[c.id] = getMinStoryHeroL1Distance(c.rawSubStats);
-      }
-      setMinL1ById(map);
-    }, 0);
-    return () => clearTimeout(timer);
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      triggerL1Computation();
+      return () => {
+        if (l1TimerRef.current !== null) clearTimeout(l1TimerRef.current);
+      };
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          observer.disconnect();
+          triggerL1Computation();
+        }
+      },
+      { rootMargin: '400px 0px' },
+    );
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      if (l1TimerRef.current !== null) clearTimeout(l1TimerRef.current);
+    };
   }, []);
 
   const handleSelectTab = (tabId) => {
@@ -194,6 +223,7 @@ export function RosterExplorer({
   };
 
   const handleChangeSort = (field) => {
+    if (field === 'l1') triggerL1Computation();
     if (sortBy === field) {
       setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'));
     } else {
@@ -324,9 +354,10 @@ export function RosterExplorer({
 
   return html`
     <section
+      ref=${sectionRef}
       id="roster"
       aria-label="Full Character Roster Stats, Physics and Shot Traits"
-      class="gbc-panel"
+      class="gbc-panel cv-section"
     >
       <div class="gbc-panel-header">
         <div>
@@ -729,6 +760,8 @@ export function RosterExplorer({
                                 src=${portrait.src}
                                 alt=""
                                 aria-hidden="true"
+                                loading="lazy"
+                                decoding="async"
                                 referrerPolicy="no-referrer"
                                 onError=${(e) => {
                                   e.currentTarget.src = QUESTION_PORTRAIT_24;

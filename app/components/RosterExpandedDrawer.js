@@ -733,6 +733,8 @@ export function RosterExpandedDrawer({
                               aria-hidden="true"
                               width="20"
                               height="20"
+                              loading="lazy"
+                              decoding="async"
                               referrerPolicy="no-referrer"
                               class="cell-portrait-20 pixelated"
                             />
@@ -753,6 +755,8 @@ export function RosterExpandedDrawer({
                                       aria-hidden="true"
                                       width="16"
                                       height="16"
+                                      loading="lazy"
+                                      decoding="async"
                                       referrerPolicy="no-referrer"
                                       class="cell-icon-16 pixelated"
                                     />
@@ -767,6 +771,8 @@ export function RosterExpandedDrawer({
                                       aria-hidden="true"
                                       width="16"
                                       height="16"
+                                      loading="lazy"
+                                      decoding="async"
                                       referrerPolicy="no-referrer"
                                       class="cell-icon-16 pixelated"
                                     />

@@ -53,6 +53,9 @@ export function FrontierTable({
   racketFilter,
   shoesFilter,
   levelFilter,
+  querySortActive = false,
+  queryLimitActive = null,
+  queryPredicateActive = false,
   builds,
   endLevel,
   expandResetKey = '',
@@ -96,7 +99,7 @@ export function FrontierTable({
   const colSpan = 8 + (isCombined ? 1 : 0) + (canEquip ? 1 : 0);
 
   const renderSortIcon = (field) => {
-    if (sortBy !== field) return null;
+    if (querySortActive || sortBy !== field) return null;
     return sortDir === 'desc'
       ? html`<${ArrowDown} className="icon-xs sort-arrow" aria-hidden="true" />`
       : html`<${ArrowUp} className="icon-xs sort-arrow" aria-hidden="true" />`;
@@ -163,8 +166,9 @@ export function FrontierTable({
           No Pareto frontier builds match your current filters
         </p>
         <p class="empty-state-desc">
-          Try clearing the equipment filter or lowering one of the minimum stat
-          thresholds to bring non-dominated configurations back into view.
+          ${queryPredicateActive
+            ? 'Your Expert Query and active filters matched zero builds. Adjust the query expression or clear filters to bring configurations back into view.'
+            : 'Try clearing the equipment filter or lowering one of the minimum stat thresholds to bring non-dominated configurations back into view.'}
         </p>
         <button
           type="button"
@@ -189,6 +193,15 @@ export function FrontierTable({
             <span aria-hidden="true" class="txt-faint">·</span>
             <span class="font-bold txt-cyan">
               Filtered: ${activeGearSummaryParts.join(' · ')}
+            </span>
+          `}
+          ${(queryPredicateActive || querySortActive || queryLimitActive !== null) &&
+          html`
+            <span aria-hidden="true" class="txt-faint">·</span>
+            <span class="font-bold txt-orange">
+              Query${querySortActive ? ' Sort' : ''}${queryLimitActive !== null
+                ? ` Top ${queryLimitActive}`
+                : ''}
             </span>
           `}
         </div>

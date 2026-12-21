@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { html } from '../html.js';
 import {
   ArrowDown,
@@ -17,6 +17,7 @@ import {
   STAT_CATEGORIES,
   SUB_STATS,
 } from '../data/marioTennisStats.js';
+import { EXPERT_QUERY_EXAMPLES } from '../utils/buildQueryDsl.js';
 
 export function FilterSortBar({
   isCombined,
@@ -38,15 +39,68 @@ export function FilterSortBar({
   onChangeSort,
   onClearFilters,
   hasActiveFilters,
+  expertQuery = '',
+  onChangeExpertQuery,
+  expertQueryStatus,
   resetSignal = 0,
 }) {
   const [showSubStatFilters, setShowSubStatFilters] = useState(true);
+  const [showExpertQuery, setShowExpertQuery] = useState(false);
+  const [showQuerySyntax, setShowQuerySyntax] = useState(false);
+  const [draftQuery, setDraftQuery] = useState(expertQuery);
+  const debounceTimerRef = useRef(null);
+
+  useEffect(() => {
+    setDraftQuery(expertQuery);
+  }, [expertQuery]);
 
   useEffect(() => {
     if (resetSignal > 0) {
+      if (debounceTimerRef.current !== null) {
+        clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+      }
       setShowSubStatFilters(true);
+      setShowExpertQuery(false);
+      setShowQuerySyntax(false);
+      setDraftQuery('');
     }
   }, [resetSignal]);
+
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current !== null) {
+        clearTimeout(debounceTimerRef.current);
+      }
+    };
+  }, []);
+
+  const commitExpertQueryNow = (nextText) => {
+    if (debounceTimerRef.current !== null) {
+      clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+    setDraftQuery(nextText);
+    if (onChangeExpertQuery && nextText !== expertQuery) {
+      onChangeExpertQuery(nextText);
+    }
+  };
+
+  const handleDraftQueryInput = (nextText) => {
+    setDraftQuery(nextText);
+    if (debounceTimerRef.current !== null) {
+      clearTimeout(debounceTimerRef.current);
+    }
+    debounceTimerRef.current = setTimeout(() => {
+      debounceTimerRef.current = null;
+      if (onChangeExpertQuery) {
+        onChangeExpertQuery(nextText);
+      }
+    }, 220);
+  };
+
+  const isQueryPending = draftQuery !== expertQuery;
+  const querySortActive = Boolean(expertQueryStatus?.hasSort);
 
   const levels = [];
   for (let lv = startLevel; lv <= endLevel; lv++) {
@@ -145,9 +199,14 @@ export function FilterSortBar({
 
         <div class="wrap-row-sm">
           <span class="text-xs font-bold txt-body">Sort by</span>
-          <div class="gbc-segment-group">
+          <div
+            class="gbc-segment-group ${querySortActive ? 'is-query-overridden' : ''}"
+            title=${querySortActive
+              ? 'Order is currently controlled by your Expert Query sort clause'
+              : undefined}
+          >
             ${sortOptions.map((option) => {
-              const active = sortBy === option.id;
+              const active = !querySortActive && sortBy === option.id;
               return html`
                 <button
                   key=${option.id}
@@ -164,6 +223,12 @@ export function FilterSortBar({
               `;
             })}
           </div>
+          ${querySortActive &&
+          html`
+            <span class="font-mono text-11 font-bold txt-warn">
+              · Query sort active
+            </span>
+          `}
         </div>
       </div>
 
@@ -447,6 +512,192 @@ export function FilterSortBar({
                 </div>
               `;
             })}
+          </div>
+        `}
+      </div>
+
+      <!-- Row 5: Expert Arbitrary Filter Query (DSL) — Folded by Default -->
+      <div class="filter-substats-section">
+        <div class="toolbar-head">
+          <button
+            type="button"
+            onClick=${() => setShowExpertQuery((prev) => !prev)}
+            aria-expanded=${showExpertQuery}
+            class="substat-collapse-btn"
+          >
+            ${showExpertQuery
+              ? html`<${ChevronDown} className="icon-sm" aria-hidden="true" />`
+              : html`<${ChevronRight} className="icon-sm" aria-hidden="true" />`}
+            <span>Expert Filter Query (DSL)</span>
+            ${expertQueryStatus &&
+            !expertQueryStatus.isEmpty &&
+            (expertQueryStatus.ok
+              ? html`
+                  <span class="font-mono text-11 font-bold tabular-nums txt-cyan">
+                    · ${expertQueryStatus.shownCount} of ${expertQueryStatus.preQueryCount}
+                    ${expertQueryStatus.hasSort ? ' · Custom Sort' : ''}
+                    ${expertQueryStatus.limit !== null
+                      ? ` · Top ${expertQueryStatus.limit}`
+                      : ''}
+                  </span>
+                `
+              : html`
+                  <span class="font-mono text-11 font-bold txt-danger">
+                    · Syntax error (col ${expertQueryStatus.errorCol ?? 1})
+                  </span>
+                `)}
+          </button>
+
+          ${draftQuery.length > 0 &&
+          html`
+            <button
+              type="button"
+              onClick=${() => commitExpertQueryNow('')}
+              class="gbc-btn gbc-btn--subreset"
+            >
+              Clear Query
+            </button>
+          `}
+        </div>
+
+        ${showExpertQuery &&
+        html`
+          <div class="expert-query-drawer">
+            <div class="expert-query-input-wrap">
+              <label for="expert-filter-query" class="sr-only">
+                Expert build filter query
+              </label>
+              <textarea
+                id="expert-filter-query"
+                rows="2"
+                value=${draftQuery}
+                onInput=${(e) => handleDraftQueryInput(e.target.value)}
+                onBlur=${() => {
+                  if (draftQuery !== expertQuery) {
+                    commitExpertQueryNow(draftQuery);
+                  }
+                }}
+                onKeyDown=${(e) => {
+                  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                    e.preventDefault();
+                    commitExpertQueryNow(e.currentTarget.value);
+                  }
+                }}
+                placeholder="e.g. top >= 8 and stroke >= 9 order by serve + stroke desc limit 15"
+                spellcheck="false"
+                autoCapitalize="off"
+                autoCorrect="off"
+                autoComplete="off"
+                class="expert-query-textarea font-mono ${!isQueryPending &&
+                expertQueryStatus &&
+                !expertQueryStatus.isEmpty &&
+                !expertQueryStatus.ok
+                  ? 'has-error'
+                  : ''}"
+              />
+            </div>
+
+            <div class="expert-query-meta-bar">
+              <div class="expert-query-status tabular-nums">
+                ${isQueryPending
+                  ? html`
+                      <span class="font-mono text-11 font-semibold txt-warn">
+                        Waiting for typing pause...
+                      </span>
+                    `
+                  : expertQueryStatus && !expertQueryStatus.isEmpty
+                    ? expertQueryStatus.ok
+                      ? html`
+                          <span class="font-mono text-11 font-bold txt-gain">
+                            ${expertQueryStatus.hasPredicate
+                              ? `Matched ${expertQueryStatus.matchedCount} of ${expertQueryStatus.preQueryCount} builds`
+                              : `Selected ${expertQueryStatus.preQueryCount} builds`}
+                            ${expertQueryStatus.hasSort ? ' · Custom sort active' : ''}
+                            ${expertQueryStatus.limit !== null
+                              ? ` · Limit ${expertQueryStatus.limit} (${expertQueryStatus.shownCount} shown)`
+                              : ''}
+                          </span>
+                        `
+                      : html`
+                          <span class="font-mono text-11 font-bold txt-danger">
+                            ${expertQueryStatus.error}
+                            ${expertQueryStatus.isRetainingFallback &&
+                            html`
+                              <span class="font-normal txt-muted">
+                                {' '}(showing previous valid results)
+                              </span>
+                            `}
+                          </span>
+                        `
+                    : html`
+                        <span class="text-11 txt-muted">
+                          Stacks with filters above and auto-runs after pause. Ctrl/Cmd+Enter applies immediately.
+                        </span>
+                      `}
+              </div>
+
+              <div class="wrap-row-xs">
+                <button
+                  type="button"
+                  onClick=${() => setShowQuerySyntax((prev) => !prev)}
+                  aria-expanded=${showQuerySyntax}
+                  class="quick-range-btn"
+                >
+                  ${showQuerySyntax ? 'Hide Syntax' : 'Syntax & Examples'}
+                </button>
+              </div>
+            </div>
+
+            ${showQuerySyntax &&
+            html`
+              <div class="expert-query-help">
+                <div class="expert-query-examples">
+                  <span class="text-11 font-bold txt-body">Examples:</span>
+                  <div class="wrap-row-xs">
+                    ${EXPERT_QUERY_EXAMPLES.map(
+                      (ex) => html`
+                        <button
+                          key=${ex.label}
+                          type="button"
+                          onClick=${() => commitExpertQueryNow(ex.query)}
+                          title=${ex.query}
+                          class="quick-range-btn"
+                        >
+                          ${ex.label}
+                        </button>
+                      `,
+                    )}
+                  </div>
+                </div>
+
+                <div class="expert-query-ref-grid font-mono text-11">
+                  <div>
+                    <strong class="txt-strong">Sub-Stats (1–10):</strong>${' '}
+                    <span class="txt-muted">
+                      top, slice, angle, placement, serve, stroke, volley, speed (spd), dash, reaction, stop
+                    </span>
+                  </div>
+                  <div>
+                    <strong class="txt-strong">Group Avgs & Sums:</strong>${' '}
+                    <span class="txt-muted">
+                      spin, control (ctrl), power (pwr), speed_avg · spin_sum, control_sum, power_sum, speed_sum
+                    </span>
+                  </div>
+                  <div>
+                    <strong class="txt-strong">Build & Gear:</strong>${' '}
+                    <span class="txt-muted">
+                      total (/40), total_stats (/110), level, char (alex, nina, harry, kate), racket, shoes, nontrivial, can_equip, has_gear, spin_pts..speed_pts
+                    </span>
+                  </div>
+                  <div>
+                    <strong class="txt-strong">Clauses & Math:</strong>${' '}
+                    <span class="txt-muted">
+                      [where] expr [order by | sort expr [asc|desc], ...] [limit N] · and, or, not, in (...), min, max, sum, avg, abs, round, floor, ceil, clamp, if
+                    </span>
+                  </div>
+                </div>
+              </div>
+            `}
           </div>
         `}
       </div>

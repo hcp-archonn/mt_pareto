@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { html } from '../html.js';
 import { BRAND_ICON } from '../data/gbcAssets.js';
 import { Moon, RotateCcw, Sun } from './Icons.js';
+import { scrollToSectionById } from '../utils/scrollNavigation.js';
 
 export function TopBar({
   onResetAll,
@@ -66,10 +67,29 @@ export function TopBar({
     onResetAll();
   };
 
+  const handleAnchorClick = (e, targetId) => {
+    if (
+      e.defaultPrevented ||
+      e.button !== 0 ||
+      e.metaKey ||
+      e.ctrlKey ||
+      e.shiftKey ||
+      e.altKey
+    ) {
+      return;
+    }
+    e.preventDefault();
+    scrollToSectionById(targetId, { behavior: 'smooth', updateHash: true });
+  };
+
   return html`
     <header class="topbar">
       <div class="topbar-inner">
-        <a href="#top" class="topbar-brand">
+        <a
+          href="#top"
+          onClick=${(e) => handleAnchorClick(e, 'top')}
+          class="topbar-brand"
+        >
           <img
             src=${BRAND_ICON}
             alt=""
@@ -83,12 +103,36 @@ export function TopBar({
         </a>
 
         <nav aria-label="Primary sections" class="topbar-nav">
-          <a href="#frontier" class="topbar-nav-link">Frontier</a>
-          <a href="#checker" class="topbar-nav-link">Checker</a>
-          <a href="#compare" class="topbar-nav-link">Compare</a>
-          <a href="#roster" class="topbar-nav-link">Roster</a>
-          <a href="#mechanics" class="topbar-nav-link">Guide</a>
-          <a href="#curves" class="topbar-nav-link">Curves</a>
+          <a
+            href="#frontier"
+            onClick=${(e) => handleAnchorClick(e, 'frontier')}
+            class="topbar-nav-link"
+          >Frontier</a>
+          <a
+            href="#checker"
+            onClick=${(e) => handleAnchorClick(e, 'checker')}
+            class="topbar-nav-link"
+          >Checker</a>
+          <a
+            href="#compare"
+            onClick=${(e) => handleAnchorClick(e, 'compare')}
+            class="topbar-nav-link"
+          >Compare</a>
+          <a
+            href="#roster"
+            onClick=${(e) => handleAnchorClick(e, 'roster')}
+            class="topbar-nav-link"
+          >Roster</a>
+          <a
+            href="#mechanics"
+            onClick=${(e) => handleAnchorClick(e, 'mechanics')}
+            class="topbar-nav-link"
+          >Guide</a>
+          <a
+            href="#curves"
+            onClick=${(e) => handleAnchorClick(e, 'curves')}
+            class="topbar-nav-link"
+          >Curves</a>
         </nav>
 
         <div class="topbar-actions">

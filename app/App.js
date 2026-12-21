@@ -14,6 +14,11 @@ import {
   computeScopeFrontier,
   resolveBuildForFilters,
 } from './utils/paretoSolver.js';
+import { compileBuildQuery } from './utils/buildQueryDsl.js';
+import {
+  resetRevealedContentVisibility,
+  scrollToSectionById,
+} from './utils/scrollNavigation.js';
 import { TopBar } from './components/TopBar.js';
 import { IntroBanner } from './components/IntroBanner.js';
 import { WorkspaceToolbar } from './components/WorkspaceToolbar.js';
@@ -86,6 +91,7 @@ export default function App() {
     DEFAULT_AVAILABLE_EQUIPMENT,
   );
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
+  const [expertQuery, setExpertQuery] = useState('');
   const [sortBy, setSortBy] = useState('total');
   const [sortDir, setSortDir] = useState('desc');
   const [pinnedBuilds, setPinnedBuilds] = useState([]);
@@ -123,6 +129,7 @@ export default function App() {
   const modalTimerRef = useRef(null);
   const nextComputeDelayRef = useRef(0);
   const customLoadSeqRef = useRef(0);
+  const lastValidQueryRef = useRef(null);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
@@ -136,7 +143,23 @@ export default function App() {
   const scopeMeta = FRONTIER_SCOPE_MAP[scopeId];
 
   useEffect(() => {
+    const scrollFromCurrentHash = (behavior) => {
+      const rawHash = window.location.hash;
+      if (!rawHash || rawHash.length < 2) return;
+      const targetId = decodeURIComponent(rawHash.slice(1));
+      if (!targetId) return;
+      scrollToSectionById(targetId, { behavior, updateHash: false });
+    };
+
+    if (window.location.hash) {
+      requestAnimationFrame(() => scrollFromCurrentHash('auto'));
+    }
+
+    const handleHashChange = () => scrollFromCurrentHash('smooth');
+    window.addEventListener('hashchange', handleHashChange);
+
     return () => {
+      window.removeEventListener('hashchange', handleHashChange);
       if (debounceTimerRef.current !== null) {
         clearTimeout(debounceTimerRef.current);
       }
@@ -384,6 +407,7 @@ export default function App() {
 
   const handleClearFilters = () => {
     setFilters(DEFAULT_FILTERS);
+    setExpertQuery('');
   };
 
   const handleResetAll = () => {
@@ -392,11 +416,13 @@ export default function App() {
     setEndLevel(99);
     setAvailableEquipment(DEFAULT_AVAILABLE_EQUIPMENT);
     setFilters(DEFAULT_FILTERS);
+    setExpertQuery('');
     setSortBy('total');
     setSortDir('desc');
     setPinnedBuilds([]);
     setCustomLoadRequest(null);
     setResetRevision((r) => r + 1);
+    resetRevealedContentVisibility();
   };
 
   const handleSetAsCustom = (build) => {
@@ -411,9 +437,7 @@ export default function App() {
         build.equipment,
       ),
     });
-    document
-      .getElementById('checker')
-      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    scrollToSectionById('checker', { behavior: 'smooth', updateHash: false });
   };
 
   const handleTogglePin = (build) => {
@@ -542,7 +566,28 @@ export default function App() {
     filters.shoes,
   ]);
 
-  const filteredAndSortedBuilds = useMemo(() => {
+  const compiledExpertQuery = useMemo(
+    () => compileBuildQuery(expertQuery),
+    [expertQuery],
+  );
+
+  const effectiveCompiledQuery = useMemo(() => {
+    if (compiledExpertQuery.isEmpty) {
+      lastValidQueryRef.current = null;
+      return null;
+    }
+    if (compiledExpertQuery.ok) {
+      lastValidQueryRef.current = compiledExpertQuery;
+      return compiledExpertQuery;
+    }
+    return lastValidQueryRef.current;
+  }, [compiledExpertQuery]);
+
+  const {
+    filteredAndSortedBuilds,
+    preQueryCount,
+    matchedQueryCount,
+  } = useMemo(() => {
     const effectiveChar = scopeMeta.isCombined ? filters.characterFilter : 'all';
     const effectiveRacket = scopeMeta.canEquip ? filters.racket : 'all';
     const effectiveShoes = scopeMeta.canEquip ? filters.shoes : 'all';
@@ -572,28 +617,72 @@ export default function App() {
       resolved.push(build);
     }
 
-    const mult = sortDir === 'desc' ? -1 : 1;
+    const preCount = resolved.length;
+    const predicateFn = effectiveCompiledQuery?.predicateFn ?? null;
+    let queried = predicateFn ? resolved.filter(predicateFn) : resolved;
+    const matchedCount = queried.length;
 
-    return resolved.sort((a, b) => {
-      let diff = 0;
-      if (sortBy === 'total') {
-        diff = a.balancedTotal - b.balancedTotal;
-      } else if (sortBy === 'level') {
-        diff = a.level - b.level;
-      } else {
-        diff = a.categorySums[sortBy] - b.categorySums[sortBy];
-      }
-      if (diff !== 0) return diff * mult;
-      return b.balancedTotal - a.balancedTotal || a.level - b.level;
-    });
+    const sortComparator = effectiveCompiledQuery?.sortComparator ?? null;
+    if (sortComparator) {
+      queried = (predicateFn ? queried : [...queried]).sort(sortComparator);
+    } else {
+      const mult = sortDir === 'desc' ? -1 : 1;
+      queried.sort((a, b) => {
+        let diff = 0;
+        if (sortBy === 'total') {
+          diff = a.balancedTotal - b.balancedTotal;
+        } else if (sortBy === 'level') {
+          diff = a.level - b.level;
+        } else {
+          diff = a.categorySums[sortBy] - b.categorySums[sortBy];
+        }
+        if (diff !== 0) return diff * mult;
+        return b.balancedTotal - a.balancedTotal || a.level - b.level;
+      });
+    }
+
+    const limit = effectiveCompiledQuery?.limit ?? null;
+    const finalBuilds =
+      limit !== null && limit >= 0 ? queried.slice(0, limit) : queried;
+
+    return {
+      filteredAndSortedBuilds: finalBuilds,
+      preQueryCount: preCount,
+      matchedQueryCount: matchedCount,
+    };
   }, [
     frontierResult.builds,
     scopeMeta.isCombined,
     scopeMeta.canEquip,
     filters,
+    effectiveCompiledQuery,
     sortBy,
     sortDir,
   ]);
+
+  const expertQueryStatus = useMemo(
+    () => ({
+      isEmpty: compiledExpertQuery.isEmpty,
+      ok: compiledExpertQuery.ok,
+      error: compiledExpertQuery.error,
+      errorCol: compiledExpertQuery.errorCol,
+      hasPredicate: Boolean(effectiveCompiledQuery?.hasPredicate),
+      hasSort: Boolean(effectiveCompiledQuery?.hasSort),
+      limit: effectiveCompiledQuery?.limit ?? null,
+      isRetainingFallback:
+        !compiledExpertQuery.ok && lastValidQueryRef.current !== null,
+      preQueryCount,
+      matchedCount: matchedQueryCount,
+      shownCount: filteredAndSortedBuilds.length,
+    }),
+    [
+      compiledExpertQuery,
+      effectiveCompiledQuery,
+      preQueryCount,
+      matchedQueryCount,
+      filteredAndSortedBuilds.length,
+    ],
+  );
 
   const hasActiveFilters =
     filters.levelFilter !== 'all' ||
@@ -605,7 +694,8 @@ export default function App() {
     filters.minAvg.control > 1 ||
     filters.minAvg.power > 1 ||
     filters.minAvg.speed > 1 ||
-    SUB_STATS.some((sub) => filters.minSubStats[sub.key] > 1);
+    SUB_STATS.some((sub) => filters.minSubStats[sub.key] > 1) ||
+    !compiledExpertQuery.isEmpty;
 
   const pinnedIds = useMemo(
     () => pinnedBuilds.map((b) => b.id),
@@ -671,6 +761,9 @@ export default function App() {
             onChangeSort=${handleChangeSort}
             onClearFilters=${handleClearFilters}
             hasActiveFilters=${hasActiveFilters}
+            expertQuery=${expertQuery}
+            onChangeExpertQuery=${setExpertQuery}
+            expertQueryStatus=${expertQueryStatus}
             resetSignal=${resetRevision}
           />
 
@@ -689,6 +782,9 @@ export default function App() {
             racketFilter=${scopeMeta.canEquip ? filters.racket : 'all'}
             shoesFilter=${scopeMeta.canEquip ? filters.shoes : 'all'}
             levelFilter=${filters.levelFilter}
+            querySortActive=${expertQueryStatus.hasSort}
+            queryLimitActive=${expertQueryStatus.limit}
+            queryPredicateActive=${expertQueryStatus.hasPredicate}
             builds=${filteredAndSortedBuilds}
             endLevel=${frontierResult.endLevel}
             expandResetKey=${expandResetKey}
